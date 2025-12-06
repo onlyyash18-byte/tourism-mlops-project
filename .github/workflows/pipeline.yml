@@ -1,0 +1,45 @@
+name: Tourism MLOps Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch: # Allows you to run this manually from the Actions tab
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+      
+      - name: Set up Python 3.9
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.9'
+          
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pandas scikit-learn huggingface_hub joblib streamlit numpy
+      
+      # Step 1: Data Preparation
+      # (Cleaning data and splitting it)
+      - name: 1. Data Preparation
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python src/data_prep.py
+      
+      # Step 2: Model Training
+      # (Training, Tuning, and saving model.pkl)
+      - name: 2. Model Training
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python src/train_model.py
+      
+      # Step 3: Deployment
+      # (Pushing app.py and Dockerfile to Hugging Face Space)
+      - name: 3. Deploy to Spaces
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python src/deploy.py
